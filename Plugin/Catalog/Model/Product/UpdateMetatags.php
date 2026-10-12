@@ -1,45 +1,32 @@
 <?php
 
+declare(strict_types=1);
+
 namespace MageSuite\SeoProductMetatagGeneration\Plugin\Catalog\Model\Product;
 
 class UpdateMetatags
 {
-    /**
-     * @var \MageSuite\SeoProductMetatagGeneration\Helper\Configuration
-     */
-    protected $configuration;
-
-    /**
-     * @var \MageSuite\SeoProductMetatagGeneration\Model\MetatagGenerator
-     */
-    protected $metatagGenerator;
-
-    protected $keys;
-
     public function __construct(
-        \MageSuite\SeoProductMetatagGeneration\Helper\Configuration $configuration,
-        \MageSuite\SeoProductMetatagGeneration\Model\MetatagGenerator $metatagGenerator,
-        array $keys
-    ) {
-        $this->configuration = $configuration;
-        $this->metatagGenerator = $metatagGenerator;
-        $this->keys = $keys;
-    }
+        protected \MageSuite\SeoProductMetatagGeneration\Helper\Configuration $configuration,
+        protected \MageSuite\SeoProductMetatagGeneration\Model\MetatagGenerator $metatagGenerator,
+        protected \MageSuite\SeoProductMetatagGeneration\Model\Metatag\PlainTextConverter $plainTextConverter,
+        protected array $keys
+    ) {}
 
     public function afterGetData(\Magento\Catalog\Model\Product $subject, $result, $key = '', $index = null)
     {
-        if (!empty($result)) {
+        if (!in_array($key, $this->keys, true)) {
             return $result;
         }
 
-        if (!$this->configuration->isEnabled()) {
+        if (empty($result) && $this->configuration->isEnabled()) {
+            $result = $this->metatagGenerator->generate($key);
+        }
+
+        if ($key !== \MageSuite\SeoProductMetatagGeneration\Model\Metatag\MetaDescription::METATAG_KEY || !is_string($result)) {
             return $result;
         }
 
-        if (!in_array($key, $this->keys)) {
-            return $result;
-        }
-
-        return $this->metatagGenerator->generate($key);
+        return $this->plainTextConverter->convert($result);
     }
 }

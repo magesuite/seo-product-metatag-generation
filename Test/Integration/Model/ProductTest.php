@@ -43,6 +43,16 @@ class ProductTest extends \PHPUnit\Framework\TestCase
         $this->assertEquals($expectedMetaDescription, $product->getMetaDescription());
     }
 
+    #[\Magento\TestFramework\Fixture\AppArea('frontend')]
+    #[\Magento\TestFramework\Fixture\Config('seo/product_metatag_generation/is_enabled', '0', 'store', 'default')]
+    #[\Magento\TestFramework\Fixture\DataFixture('MageSuite_SeoProductMetatagGeneration::Test/Integration/_files/product_with_html_meta_description.php')]
+    public function testItStripsHtmlFromStoredDescription(): void
+    {
+        $product = $this->productRepository->get('product_with_html_meta_description');
+
+        $this->assertSame('Meta description', $product->getMetaDescription());
+    }
+
     public static function dataProvider(): array
     {
         return [
